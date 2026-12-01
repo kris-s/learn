@@ -3,3 +3,4 @@
 roguelike/target
 
 advent-of-code/*/*.txt
+advent-of-code/*/inputs/*.txt
