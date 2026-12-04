@@ -1,5 +1,8 @@
 .DS_Store
+
 *.input
+*.pyc
+
 roguelike/target
 
 advent-of-code/*/*.txt

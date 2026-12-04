@@ -1,97 +1,100 @@
-from collections import Counter
-
-from pathlib import Path
+from days import InputData
 
 
+class CharGrid:
+    def __init__(self, text):
+        self.text = text
 
-class InputData:
-    def __init__(self, prefix):
-        self.sample = Path(f"inputs/{prefix}sample.txt").read_text().strip()
-        self.input = Path(f"inputs/{prefix}input.txt").read_text().strip()
+        self.tiles = {}
 
-        self.sample_lines = self.sample.splitlines()
-        self.input_lines = self.input.splitlines()
+        lines = text.splitlines()
 
+        self.max_y = len(lines)
+        self.max_x = len(lines[0])
 
-def day1():
-    data = InputData("d1")
+        for y, row in enumerate(lines):
+            for x, value in enumerate(row):
+                self.tiles[(x, y)] = value
 
-    def _solve(lines):
-        counts = Counter(lines)
-        result = 1
-
-        for value, _ in counts.most_common(3):
-            result *= int(value)
-
-        print(result)
-
-    def _solve_least_common(lines):
-        counts = Counter(lines)
-        result = 1
-
-        for value, _ in counts.most_common()[:-3-1:-1]:
-            result *= int(value)
-
-        print(result)
-    
-    print("day 1a:")
-    _solve(data.sample_lines)
-    _solve(data.input_lines)
-
-    print("day 1b:")
-    _solve_least_common(data.sample_lines)
-    _solve_least_common(data.input_lines)
+    def value_at(self, x, y):
+        try:
+            return self.tiles[(x, y)]
+        except KeyError:
+            return None
 
 
-def day2():
-    field = "roygbv"
-    table = {}
+def day3():
+    data = InputData("d3")
 
-    for i, start in enumerate(field):
-        for j, end in enumerate(field):
-            if start == end:
-                table[start+end] = 6
-            else:
-                distance = j - i
-                if distance < 0:
-                    distance = 6 + j - i
+    def _solve(text):
+        grid = CharGrid(text)
+        squares = 0
 
-                table[start+end] = distance
+        current_x = 0
+        current_y = 0
 
-    print(table)
+        for (x, y), value in grid.tiles.items():
+            if value != "#":
+                continue
 
-    data = InputData("d2")
-    data.sample = data.sample.strip()
+            for size in range(1, grid.max_y):
+                tr = grid.value_at(x + size, y)
+                br = grid.value_at(x + size, y + size)
+                bl = grid.value_at(x, y + size)
 
-    def _solve(program):
-        current = "r"
-        steps = 0
-        for next in program:
-            steps += table[current+next]
-            current = next
+                if tr == "#" and br == "#" and bl == "#":
+                    squares += 1
+                    # print(f"square of size {size} origin: {x},{y}")
 
-        return steps
+        return squares
 
-    def _rearrange(program):
-        # r -> v -> b -> g -> y -> o
-        new = ""
+    def _plus_rotations(text):
 
-        counts = Counter(program)
 
-        for letter in "rvbgyo":
-            new += letter * counts[letter]
+        grid = CharGrid(text)
+        squares = 0
 
-        print(f"rearranged: {program} to {new}")
-        return new
+        current_x = 0
+        current_y = 0
 
-    print("day 2a:")
+        for (x, y), value in grid.tiles.items():
+            if value != "#":
+                continue
+
+            for size in range(2, grid.max_y):
+                for angle in range(1, size):
+
+                    da = angle
+                    db = size - angle
+
+                    cx = x + da
+                    cy = y + db
+
+                    tr = grid.value_at(cx, cy)
+
+                    cx -= db
+                    cy += da
+
+                    br = grid.value_at(cx, cy)
+
+                    cx -= da
+                    cy -= db
+
+                    bl = grid.value_at(cx, cy)
+
+                    if tr == "#" and br == "#" and bl == "#":
+                        squares += 1
+
+        return squares + _solve(text)
+
+    print("day 3a:")
     print(_solve(data.sample))
     print(_solve(data.input))
 
-    print("day 2b:")
-    print(_solve(_rearrange(data.sample)))
-    print(_solve(_rearrange(data.input)))
+    print("day 3b:")
+    print(_plus_rotations(data.sample))
+    print(_plus_rotations(data.input))
 
 
 print("It's time to save Christmas!")
-day2()
+day3()
