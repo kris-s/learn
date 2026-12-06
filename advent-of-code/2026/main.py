@@ -23,78 +23,75 @@ class CharGrid:
             return None
 
 
-def day3():
-    data = InputData("d3")
 
-    def _solve(text):
-        grid = CharGrid(text)
-        squares = 0
+def day4():
+    data = InputData("d4")
 
-        current_x = 0
-        current_y = 0
+    def _wildcard_expand(pattern, line):
 
-        for (x, y), value in grid.tiles.items():
-            if value != "#":
-                continue
+        pattern = list(pattern)
+        line = list(line)
 
-            for size in range(1, grid.max_y):
-                tr = grid.value_at(x + size, y)
-                br = grid.value_at(x + size, y + size)
-                bl = grid.value_at(x, y + size)
+        plen = len(pattern)
+        question= "?"
 
-                if tr == "#" and br == "#" and bl == "#":
-                    squares += 1
-                    # print(f"square of size {size} origin: {x},{y}")
+        for i, ch in enumerate(line):
+            pattern_ch = pattern[i % plen]
 
-        return squares
-
-    def _plus_rotations(text):
+            if pattern_ch == question:
+                if ch != question:
+                    pattern[i % plen] = ch
 
 
-        grid = CharGrid(text)
-        squares = 0
+        flat = "".join(pattern) * (len(line) // len(pattern) + 1)
+        return flat
 
-        current_x = 0
-        current_y = 0
 
-        for (x, y), value in grid.tiles.items():
-            if value != "#":
-                continue
+    def _wildcard_match(size, expanded, line):
+        resolved = list(line)
 
-            for size in range(2, grid.max_y):
-                for angle in range(1, size):
+        for i, ch in enumerate(line):
+            if ch == "?":
+                resolved[i] = expanded[i % size]
 
-                    da = angle
-                    db = size - angle
+        resolved = "".join(resolved)
 
-                    cx = x + da
-                    cy = y + db
+        return expanded.startswith(resolved)
 
-                    tr = grid.value_at(cx, cy)
+    def _barcode(line):
+        options = list("roygbv")
+        pattern = []
+        searching = True
 
-                    cx -= db
-                    cy += da
+        for ch in line:
+            pattern.append(ch)
 
-                    br = grid.value_at(cx, cy)
+            expanded = _wildcard_expand(pattern, line)
+            if _wildcard_match(len(pattern), expanded, line):
+                return len(pattern)
 
-                    cx -= da
-                    cy -= db
+        return len(line)
 
-                    bl = grid.value_at(cx, cy)
 
-                    if tr == "#" and br == "#" and bl == "#":
-                        squares += 1
+    def _solve(lines):
+        instructions = 0
 
-        return squares + _solve(text)
+        for line in lines:
+            print(line)
+            instructions += _barcode(line)
 
-    print("day 3a:")
-    print(_solve(data.sample))
-    print(_solve(data.input))
+        return instructions
 
-    print("day 3b:")
-    print(_plus_rotations(data.sample))
-    print(_plus_rotations(data.input))
+    print("part 4a:")
+    print(_solve(data.sample_lines))
+    print(_solve(data.input_lines))
+
+    print("part 4b:")
+    sample = "".join(data.sample_lines)
+    print(_solve([sample]))
+    input = "".join(data.input_lines)
+    print(_solve([input]))
 
 
 print("It's time to save Christmas!")
-day3()
+day4()
