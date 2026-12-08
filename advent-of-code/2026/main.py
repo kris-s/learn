@@ -1,97 +1,117 @@
 from days import InputData
 
-
-class CharGrid:
-    def __init__(self, text):
-        self.text = text
-
-        self.tiles = {}
-
-        lines = text.splitlines()
-
-        self.max_y = len(lines)
-        self.max_x = len(lines[0])
-
-        for y, row in enumerate(lines):
-            for x, value in enumerate(row):
-                self.tiles[(x, y)] = value
-
-    def value_at(self, x, y):
-        try:
-            return self.tiles[(x, y)]
-        except KeyError:
-            return None
+from itertools import product
 
 
+def day5():
+    data = InputData("d5")
 
-def day4():
-    data = InputData("d4")
+    def _microwave_cached(display, instructions):
+        cache = getattr(_microwave_cached, "cache", None)
+        if cache is None:
+            _microwave_cached.cache = {}
 
-    def _wildcard_expand(pattern, line):
+        if instructions[:-1] in _microwave_cached.cache:
+            display = _microwave_cached.cache[instructions[:-1]]
+            start = -1
+        else:
+            display = display
+            start = 0
 
-        pattern = list(pattern)
-        line = list(line)
+        current_display = display
 
-        plen = len(pattern)
-        question= "?"
+        for inst in instructions[start:]:
+            current_display = display
+            # strip brackets
+            inst = inst[1:-1]
+            display_value = int(display)
 
-        for i, ch in enumerate(line):
-            pattern_ch = pattern[i % plen]
+            if '*' in inst:
+                display = str(display_value * int(inst[1:]))
+            elif '/' in inst:
+                display = str(display_value // int(inst[1:]))
+            elif '->' in inst:
+                target, replacement = inst.split('->')
+                display = display.replace(target, replacement)
+            elif 'oct' == inst:
+                display = str(oct(display_value))[2:]
+            elif 'bksp' == inst:
+                if len(display) == 1:
+                    display = '0'
+                else:
+                    display = display[:-1]
+            else:
+                if display == '0':
+                    display = inst
+                else:
+                    display += inst
 
-            if pattern_ch == question:
-                if ch != question:
-                    pattern[i % plen] = ch
+            if len(display) > 4:
+                display = current_display
 
+        _microwave_cached.cache[instructions] = display
 
-        flat = "".join(pattern) * (len(line) // len(pattern) + 1)
-        return flat
+        return display
 
+    results = set()
 
-    def _wildcard_match(size, expanded, line):
-        resolved = list(line)
+    # buttons = data.sample.split()
+    buttons = data.input.split()
 
-        for i, ch in enumerate(line):
-            if ch == "?":
-                resolved[i] = expanded[i % size]
+    for i in range(1, 4):
+        for perm in product(buttons, repeat=i):
+            result = _microwave_cached('0', perm)
+            results.add(result)
 
-        resolved = "".join(resolved)
+    print("part 5a:", sum(int(r) for r in results))
 
-        return expanded.startswith(resolved)
+    all_results = results
+    results = set()
 
-    def _barcode(line):
-        options = list("roygbv")
-        pattern = []
-        searching = True
+    for i in range(1, 8):
+        print(f"repeat={i}")
+        for perm in product(buttons, repeat=i):
+            results.add(_microwave_cached('0', perm))
+        print(sum(int(r) for r in results))
 
-        for ch in line:
-            pattern.append(ch)
+    all_results = all_results | results
+    new_results = all_results - results
+    results = set()
 
-            expanded = _wildcard_expand(pattern, line)
-            if _wildcard_match(len(pattern), expanded, line):
-                return len(pattern)
+    for c, seed_value in enumerate(list(new_results)):
+        if c % 100 == 0:
+            print("c=", c)
 
-        return len(line)
+        for i in range(1, 5):
+            for perm in product(buttons, repeat=i):
+                results.add(_microwave_cached(seed_value, perm))
 
+    all_results = all_results | results
+    new_results = all_results - results
+    results = set()
 
-    def _solve(lines):
-        instructions = 0
+    for c, seed_value in enumerate(list(new_results)):
+        if c % 100 == 0:
+            print("c=", c)
 
-        for line in lines:
-            print(line)
-            instructions += _barcode(line)
+        for i in range(1, 5):
+            for perm in product(buttons, repeat=i):
+                results.add(_microwave_cached(seed_value, perm))
 
-        return instructions
+    all_results = all_results | results
+    new_results = all_results - results
+    results = set()
 
-    print("part 4a:")
-    print(_solve(data.sample_lines))
-    print(_solve(data.input_lines))
+    for c, seed_value in enumerate(list(new_results)):
+        if c % 100 == 0:
+            print("c=", c)
 
-    print("part 4b:")
-    sample = "".join(data.sample_lines)
-    print(_solve([sample]))
-    input = "".join(data.input_lines)
-    print(_solve([input]))
+        for i in range(1, 5):
+            for perm in product(buttons, repeat=i):
+                results.add(_microwave_cached(seed_value, perm))
+
+    print("part 5b:", sum(int(r) for r in all_results))
 
 
 print("It's time to save Christmas!")
-day4()
+day5()
